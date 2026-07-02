@@ -1,0 +1,52 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "yoh-web",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-07-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/download/*"]
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  },
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "yoh-web",
+      // Remplacer par l'ID retourné par `wrangler d1 create yoh-web`
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "yoh-assets"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "CACHE",
+      // Remplacer par l'ID retourné par `wrangler kv namespace create CACHE`
+      "id": "00000000000000000000000000000000"
+    }
+  ],
+  "vars": {
+    "GITHUB_REPO": "MamyVentouse/YOH-Client",
+    "DISCORD_CLIENT_ID": "REMPLACER_PAR_CLIENT_ID_DISCORD",
+    "SITE_URL": "http://localhost:8787",
+    "REQUIRE_STAFF_APPROVAL": "false"
+  }
+  // Secrets (via `wrangler secret put` / .dev.vars en local) :
+  //   VT_API_KEY          — clé API VirusTotal
+  //   DISCORD_CLIENT_SECRET — secret OAuth Discord
+  //   GITHUB_TOKEN        — optionnel, augmente le quota API GitHub
+}

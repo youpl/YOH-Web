@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-display: 'Segoe UI', system-ui, sans-serif;
+  --color-mc-green: #54c754;
+  --color-mc-dark: #0f1115;
+  --color-mc-panel: #1a1d24;
+  --color-mc-border: #2c313c;
+}
+
+body {
+  background-color: var(--color-mc-dark);
+  color: #e5e7eb;
+  font-family: var(--font-display);
+}

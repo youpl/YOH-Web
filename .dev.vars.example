@@ -1,0 +1,5 @@
+# Copier vers .dev.vars (gitignoré) pour le développement local
+VT_API_KEY=votre_cle_api_virustotal
+DISCORD_CLIENT_SECRET=votre_secret_oauth_discord
+# Optionnel : augmente le quota de l'API GitHub (60 -> 5000 req/h)
+GITHUB_TOKEN=
