@@ -24,7 +24,6 @@ export function discordAuthorizeUrl(env: Env, state: string): string {
     response_type: 'code',
     scope: 'identify email',
     state,
-    prompt: 'none',
   });
   return `${AUTHORIZE_URL}?${params}`;
 }
@@ -41,13 +40,19 @@ export async function exchangeDiscordCode(env: Env, code: string): Promise<Disco
       redirect_uri: discordRedirectUri(env.SITE_URL),
     }),
   });
-  if (!tokenRes.ok) return null;
+  if (!tokenRes.ok) {
+    console.log(JSON.stringify({ event: 'discord_token_exchange_failed', status: tokenRes.status, body: await tokenRes.text() }));
+    return null;
+  }
   const token = await tokenRes.json<{ access_token: string }>();
 
   const userRes = await fetch(USER_URL, {
     headers: { Authorization: `Bearer ${token.access_token}` },
   });
-  if (!userRes.ok) return null;
+  if (!userRes.ok) {
+    console.log(JSON.stringify({ event: 'discord_user_fetch_failed', status: userRes.status }));
+    return null;
+  }
   return userRes.json<DiscordUser>();
 }
 

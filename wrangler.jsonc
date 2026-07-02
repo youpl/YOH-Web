@@ -3,27 +3,40 @@
   "name": "yoh-web",
   "main": "worker/index.ts",
   "compatibility_date": "2026-07-01",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   "assets": {
     "directory": "web/dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/download/*"]
+    "run_worker_first": [
+      "/api/*",
+      "/download/*"
+    ]
   },
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1
   },
   "triggers": {
-    "crons": ["* * * * *"]
+    "crons": [
+      "* * * * *"
+    ]
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "yoh-web",
       // Remplacer par l'ID retourné par `wrangler d1 create yoh-web`
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "03a9fccc-50be-4c48-aa5c-15f65e3e6090",
       "migrations_dir": "migrations"
+    },
+    {
+      "binding": "yoh_web",
+      "database_name": "yoh-web",
+      "database_id": "03a9fccc-50be-4c48-aa5c-15f65e3e6090",
+      "remote": true
     }
   ],
   "r2_buckets": [
@@ -41,7 +54,7 @@
   ],
   "vars": {
     "GITHUB_REPO": "MamyVentouse/YOH-Client",
-    "DISCORD_CLIENT_ID": "REMPLACER_PAR_CLIENT_ID_DISCORD",
+    "DISCORD_CLIENT_ID": "1104787462309544007",
     "SITE_URL": "http://localhost:8787",
     "REQUIRE_STAFF_APPROVAL": "false"
   }

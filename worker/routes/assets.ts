@@ -3,7 +3,7 @@ import type { AppEnv, AssetRow, ScanResultRow } from '../lib/db';
 import { requireAuth } from '../middleware/session';
 import { hasRole } from '../middleware/rbac';
 import { checkRateLimit } from '../middleware/ratelimit';
-import { checkFile, MAX_FILE_BYTES } from '../services/filecheck';
+import { checkFile, titleFromFilename, MAX_FILE_BYTES } from '../services/filecheck';
 import { logAudit } from '../lib/audit';
 
 const assets = new Hono<AppEnv>();
@@ -102,10 +102,14 @@ assets.get('/:id', requireAuth, async (c) => {
 });
 
 // Upload : multipart (file + title + description + category auto + tags)
+// Limite haute pour permettre les imports en masse (ex : bibliothèque Axiom existante).
+// À rabaisser une fois les gros imports terminés si l'abus devient un problème.
+const UPLOAD_RATE_LIMIT = 3000;
+
 assets.post('/', requireAuth, async (c) => {
   const user = c.get('user')!;
-  if (!(await checkRateLimit(c.env.DB, `upload:${user.id}`, 10, 3600)))
-    return c.json({ error: "Limite d'upload atteinte (10/heure)" }, 429);
+  if (!(await checkRateLimit(c.env.DB, `upload:${user.id}`, UPLOAD_RATE_LIMIT, 3600)))
+    return c.json({ error: `Limite d'upload atteinte (${UPLOAD_RATE_LIMIT}/heure)` }, 429);
 
   const contentLength = parseInt(c.req.header('content-length') ?? '0', 10);
   if (contentLength > MAX_FILE_BYTES + 64 * 1024)
@@ -115,13 +119,16 @@ assets.post('/', requireAuth, async (c) => {
   if (!form) return c.json({ error: 'Formulaire multipart attendu' }, 400);
 
   const file = form.get('file');
-  const title = String(form.get('title') ?? '').trim();
+  const rawTitle = String(form.get('title') ?? '').trim();
   const description = String(form.get('description') ?? '').trim().slice(0, 2000);
   const rawTags = String(form.get('tags') ?? '');
 
   if (!(file instanceof File)) return c.json({ error: 'Fichier manquant' }, 400);
-  if (title.length < 3 || title.length > 100)
-    return c.json({ error: 'Titre requis (3-100 caractères)' }, 400);
+  if (rawTitle.length > 100) return c.json({ error: 'Titre trop long (100 caractères max)' }, 400);
+  if (rawTitle.length > 0 && rawTitle.length < 3)
+    return c.json({ error: 'Titre trop court (3 caractères minimum)' }, 400);
+  // Pas de titre fourni -> dérivé du nom du fichier (import en masse)
+  const title = rawTitle || titleFromFilename(file.name);
 
   const buffer = await file.arrayBuffer();
   const header = new Uint8Array(buffer.slice(0, 4096));

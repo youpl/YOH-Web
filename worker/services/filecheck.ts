@@ -44,6 +44,14 @@ export function sanitizeFilename(filename: string): string {
   return base.replace(/[^\w.\- ()\[\]]/g, '_').slice(0, 120) || 'fichier';
 }
 
+/** Titre par défaut dérivé du nom de fichier (utilisé quand l'utilisateur n'en saisit pas). */
+export function titleFromFilename(filename: string): string {
+  const base = filename.split(/[\\/]/).pop() ?? 'fichier';
+  const withoutExt = base.replace(/\.[^.]+$/, '');
+  const spaced = withoutExt.replace(/[_-]+/g, ' ').trim();
+  return (spaced || base).slice(0, 100);
+}
+
 function startsWith(bytes: Uint8Array, sig: number[]): boolean {
   if (bytes.length < sig.length) return false;
   return sig.every((b, i) => bytes[i] === b);
