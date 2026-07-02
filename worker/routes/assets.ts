@@ -43,6 +43,7 @@ assets.get('/', requireAuth, async (c) => {
   const user = c.get('user')!;
   const { category, tag, q } = c.req.query();
   const page = Math.max(1, parseInt(c.req.query('page') ?? '1', 10) || 1);
+  const pageSize = Math.min(100, Math.max(1, parseInt(c.req.query('pageSize') ?? String(PAGE_SIZE), 10) || PAGE_SIZE));
 
   const where: string[] = [`(a.status = 'published' OR a.uploader_id = ?1)`];
   const binds: unknown[] = [user.id];
@@ -58,7 +59,7 @@ assets.get('/', requireAuth, async (c) => {
     binds.push(tag);
     where.push(`a.id IN (SELECT asset_id FROM asset_tags WHERE tag = ?${binds.length})`);
   }
-  binds.push(PAGE_SIZE, (page - 1) * PAGE_SIZE);
+  binds.push(pageSize, (page - 1) * pageSize);
 
   const rows = await c.env.DB.prepare(
     `SELECT a.*, u.username AS uploader_name,
@@ -71,7 +72,7 @@ assets.get('/', requireAuth, async (c) => {
     .bind(...binds)
     .all<AssetRow & { uploader_name: string; tags: string }>();
 
-  return c.json({ assets: rows.results.map((a) => assetView(a)), page });
+  return c.json({ assets: rows.results.map((a) => assetView(a)), page, pageSize });
 });
 
 assets.get('/:id', requireAuth, async (c) => {

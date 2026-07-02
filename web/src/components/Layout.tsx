@@ -37,13 +37,15 @@ export default function Layout({ me }: { me: Me | null }) {
           </nav>
           {me ? (
             <div className="flex items-center gap-3">
-              {me.discord_avatar && (
-                <img src={me.discord_avatar} alt="" className="h-8 w-8 rounded-full" />
-              )}
-              <div className="text-right">
-                <div className="text-sm font-medium text-white">{me.display_name}</div>
-                <RoleBadge role={me.role} />
-              </div>
+              <Link to="/account" className="flex items-center gap-3 hover:opacity-80">
+                {me.discord_avatar && (
+                  <img src={me.discord_avatar} alt="" className="h-8 w-8 rounded-full" />
+                )}
+                <div className="text-right">
+                  <div className="text-sm font-medium text-white">{me.display_name}</div>
+                  <RoleBadge role={me.role} />
+                </div>
+              </Link>
               <button
                 onClick={logout}
                 className="rounded-md border border-mc-border px-3 py-1.5 text-sm text-gray-300 hover:bg-white/5"

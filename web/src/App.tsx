@@ -8,6 +8,7 @@ import Library from './pages/Library';
 import AssetDetail from './pages/AssetDetail';
 import Upload from './pages/Upload';
 import Login from './pages/Login';
+import Account from './pages/Account';
 import Users from './pages/admin/Users';
 import ModerationQueue from './pages/admin/ModerationQueue';
 import AuditLog from './pages/admin/AuditLog';
@@ -37,6 +38,7 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/patch-notes" element={<PatchNotes />} />
         <Route path="/login" element={me ? <Navigate to="/" replace /> : <Login />} />
+        <Route path="/account" element={me ? <Account me={me} /> : <Navigate to="/login" replace />} />
         <Route path="/library" element={me ? <Library /> : <Navigate to="/login" replace />} />
         <Route path="/library/:id" element={me ? <AssetDetail me={me} /> : <Navigate to="/login" replace />} />
         <Route path="/upload" element={me ? <Upload /> : <Navigate to="/login" replace />} />

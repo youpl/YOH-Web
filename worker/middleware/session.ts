@@ -1,21 +1,12 @@
 import type { Context, MiddlewareHandler } from 'hono';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import type { AppEnv, UserRow } from '../lib/db';
+import { sha256Hex, randomToken } from '../lib/crypto';
 
 const COOKIE_NAME = 'yoh_session';
 const SESSION_DAYS = 30;
 // Renouvellement glissant : on prolonge quand il reste moins de 15 jours
 const RENEW_THRESHOLD_MS = 15 * 24 * 3600 * 1000;
-
-async function sha256Hex(input: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-function randomToken(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
 
 export async function createSession(c: Context<AppEnv>, userId: string): Promise<void> {
   const token = randomToken();
@@ -52,13 +43,46 @@ export async function destroySession(c: Context<AppEnv>): Promise<void> {
   deleteCookie(c, COOKIE_NAME, { path: '/' });
 }
 
+/** Authentifie via un jeton d'API (Authorization: Bearer <token>) — utilisé par le client Java. */
+async function tryBearerToken(c: Context<AppEnv>): Promise<boolean> {
+  const auth = c.req.header('authorization');
+  if (!auth?.startsWith('Bearer ')) return false;
+  const token = auth.slice('Bearer '.length).trim();
+  if (!token) return false;
+
+  const tokenHash = await sha256Hex(token);
+  const row = await c.env.DB.prepare(
+    `SELECT t.id AS token_id, u.*
+     FROM api_tokens t JOIN users u ON u.id = t.user_id
+     WHERE t.token_hash = ?`
+  )
+    .bind(tokenHash)
+    .first<UserRow & { token_id: string }>();
+
+  if (!row || row.banned_at !== null) return false;
+  const { token_id, ...user } = row;
+  c.set('user', user as UserRow);
+  c.executionCtx.waitUntil(
+    c.env.DB.prepare(`UPDATE api_tokens SET last_used_at = datetime('now') WHERE id = ?`)
+      .bind(token_id)
+      .run()
+  );
+  return true;
+}
+
 /**
- * Charge l'utilisateur depuis le cookie de session (ou null).
+ * Charge l'utilisateur depuis le cookie de session, ou depuis un jeton d'API (Bearer).
  * Les sessions expirées et les utilisateurs bannis sont rejetés immédiatement.
  */
 export const sessionMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => {
   c.set('user', null);
   c.set('sessionId', null);
+
+  if (await tryBearerToken(c)) {
+    await next();
+    return;
+  }
+
   const token = getCookie(c, COOKIE_NAME);
   if (token) {
     const tokenHash = await sha256Hex(token);

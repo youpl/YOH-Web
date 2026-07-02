@@ -8,6 +8,7 @@ import me from './routes/me';
 import releases from './routes/releases';
 import assets from './routes/assets';
 import admin from './routes/admin';
+import tokens from './routes/tokens';
 
 const app = new Hono<AppEnv>();
 
@@ -31,6 +32,7 @@ app.route('/api/me', me);
 app.route('/api/releases', releases);
 app.route('/api/assets', assets);
 app.route('/api/admin', admin);
+app.route('/api/tokens', tokens);
 
 // Téléchargement : authentifié, fichier publié (ou visible par l'uploader/le staff)
 app.get('/download/:id', requireAuth, async (c) => {
