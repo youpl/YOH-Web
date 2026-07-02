@@ -11,6 +11,18 @@ interface QueueItem {
   file: File;
   state: FileState;
   error?: string;
+  folderTags: string[];
+}
+
+/** Dérive des tags à partir des sous-dossiers du chemin (sélection de dossier uniquement). */
+function extractFolderTags(file: File): string[] {
+  const relPath = (file as File & { webkitRelativePath?: string }).webkitRelativePath;
+  if (!relPath) return [];
+  const parts = relPath.split('/').slice(0, -1); // dossiers uniquement (sans le nom du fichier)
+  parts.shift(); // retire le dossier racine sélectionné (pas un "sous-dossier")
+  return parts
+    .map((p) => p.trim().toLowerCase().slice(0, 30))
+    .filter((p) => /^[\w -]{2,30}$/.test(p));
 }
 
 export default function Upload() {
@@ -31,7 +43,11 @@ export default function Upload() {
 
   function addFiles(files: FileList | null) {
     if (!files) return;
-    const items: QueueItem[] = Array.from(files).map((file) => ({ file, state: 'pending' }));
+    const items: QueueItem[] = Array.from(files).map((file) => ({
+      file,
+      state: 'pending',
+      folderTags: extractFolderTags(file),
+    }));
     setQueue(items);
   }
 
@@ -53,7 +69,9 @@ export default function Upload() {
           // Titre vide en mode batch -> dérivé du nom de fichier côté serveur
           form.append('title', isBatch ? '' : singleTitle);
           form.append('description', description);
-          form.append('tags', tags);
+          const manualTags = tags.split(',').map((t) => t.trim()).filter(Boolean);
+          const combinedTags = [...new Set([...manualTags, ...item.folderTags])];
+          form.append('tags', combinedTags.join(','));
           await apiUpload('/api/assets', form);
           setQueue((q) => q.map((it, i) => (i === index ? { ...it, state: 'done' } : it)));
         } catch (err) {
@@ -142,6 +160,8 @@ export default function Upload() {
         {isBatch && (
           <p className="text-sm text-gray-400">
             Import de {queue.length} fichiers : le titre de chacun sera automatiquement son nom de fichier.
+            {queue.some((q) => q.folderTags.length > 0) &&
+              ' Les noms des sous-dossiers sont ajoutés comme tags automatiquement.'}
           </p>
         )}
 
@@ -220,7 +240,12 @@ export default function Upload() {
               <div className="mt-3 max-h-64 space-y-1 overflow-y-auto rounded-md border border-mc-border bg-mc-dark p-2">
                 {queue.map((item, i) => (
                   <div key={i} className="flex items-center justify-between gap-2 px-1 py-0.5 text-xs">
-                    <span className="truncate text-gray-300">{item.file.name}</span>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate text-gray-300">{item.file.name}</span>
+                      {item.folderTags.map((t) => (
+                        <span key={t} className="shrink-0 rounded bg-white/5 px-1 text-gray-500">#{t}</span>
+                      ))}
+                    </span>
                     <StateBadge state={item.state} error={item.error} />
                   </div>
                 ))}
